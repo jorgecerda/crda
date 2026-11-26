@@ -24,19 +24,18 @@
   h1, main { position: relative; }
   @keyframes twinkle { 0% { opacity: 1; } 25% { opacity: .5; } 50% { opacity: .15; } 75% { opacity: .5; } }
   p { margin: 0; }
-  .p { margin-top: 1.4ch; margin-bottom: 0.2ch; }
+  .p { margin-top: 2.4ch; margin-bottom: 0.3ch; }
   .p::before { content: "$ "; color: var(--dim); }
   ul { list-style: none; padding: 0; margin: 0; }
   li { padding: .15ch 0; }
   br { display: none; }
   @media (max-width: 600px) {
-    :root { font-size: min(13px, 2.2vh); font-size: min(13px, 2.2dvh); line-height: 1.3; }
+    :root { font-size: min(13px, 2.1vh); font-size: min(13px, 2.1dvh); line-height: 1.3; }
     body { padding: 1.5vh 1.5em; }
-    .p { margin-top: 1.1em; margin-bottom: 0.15em; }
+    .p { margin-top: 1.6em; margin-bottom: 0.2em; }
   }
   .cursor { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } /* stars keep twinkling: opacity fade, no motion */ }
 </style>
 </head>
 <body>
