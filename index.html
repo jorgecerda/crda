@@ -25,10 +25,9 @@
     color: #fff;
     --dim: #8a8a8a;
     font: 13.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    scroll-snap-type: y mandatory;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
   #home {
     position: relative;
     max-width: 72ch;
@@ -36,9 +35,9 @@
     min-height: 100dvh;
     margin: 0 auto;
     padding: clamp(1.2rem, 3.5vh, 2.5rem) 2ch;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
   }
+  body.playing #home { transform: translateY(-100%); pointer-events: none; }
   a { color: inherit; text-underline-offset: 3px; }
   a:hover { background: CanvasText; color: Canvas; text-decoration: none; }
   h1 { font-size: inherit; font-weight: normal; margin: 0 0 1.8ch; }
@@ -60,10 +59,8 @@
     a { display: inline-block; padding: 1px 0; }
   }
   @keyframes pulse8 { 50% { opacity: .68; } }
-  #start {
-    display: block;
-    margin: 3.6ch auto 0;
-    padding: 7px 18px 7px calc(18px + .2em);
+  .btn8 {
+    position: relative;
     background: #000;
     color: #fff;
     border: 0;
@@ -77,11 +74,10 @@
       -2px 0 0 0 #fff,
       2px 0 0 0 #fff,
       4px 4px 0 0 var(--dim);
-    animation: pulse8 1.2s steps(1) infinite;
     touch-action: manipulation;
   }
-  #start:hover { background: #fff; color: #000; animation: none; }
-  #start:active {
+  .btn8:hover { background: #fff; color: #000; animation: none; }
+  .btn8:active {
     animation: none;
     transform: translate(2px, 2px);
     box-shadow:
@@ -91,45 +87,79 @@
       2px 0 0 0 #fff,
       2px 2px 0 0 var(--dim);
   }
+  #start {
+    display: block;
+    margin: 3.6ch auto 0;
+    padding: 7px 18px 7px calc(18px + .2em);
+    animation: pulse8 1.2s steps(1) infinite;
+  }
   @media (max-width: 600px) { #start { margin: 2.2em auto 0; } }
 
-  /* Galaga section */
+  /* Galaga section (entered only via START) */
   #game {
-    position: relative;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
+    position: fixed;
+    inset: 0;
     overflow: hidden;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    opacity: 0;
+    transform: translateY(100%);
     visibility: hidden;
-    transition: opacity .22s ease;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .5s;
   }
-  #game.on { opacity: 1; visibility: visible; }
+  body.playing #game {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1), visibility 0s;
+  }
   #galaga { display: block; width: 100%; height: 100%; cursor: none; }
   #ctrl {
     position: absolute;
-    top: max(10px, env(safe-area-inset-top));
-    right: 10px;
+    top: max(12px, env(safe-area-inset-top));
+    right: 14px;
     z-index: 2;
     display: flex;
-    gap: 2px;
+    gap: 10px;
   }
-  #ctrl button {
-    background: none;
-    border: 0;
-    color: var(--dim);
-    font: inherit;
-    padding: 6px 9px;
-    cursor: pointer;
-    touch-action: manipulation;
+  #ctrl .btn8 {
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: .14em;
+    padding: 5px 8px 5px calc(8px + .14em);
+    box-shadow:
+      0 -2px 0 0 #fff,
+      0 2px 0 0 #fff,
+      -2px 0 0 0 #fff,
+      2px 0 0 0 #fff,
+      3px 3px 0 0 var(--dim);
   }
-  #ctrl button:hover, #ctrl button:active { color: #fff; }
-  #snd.off { opacity: .4; }
+  #ctrl .btn8:active {
+    box-shadow:
+      0 -2px 0 0 #fff,
+      0 2px 0 0 #fff,
+      -2px 0 0 0 #fff,
+      2px 0 0 0 #fff,
+      1px 1px 0 0 var(--dim);
+  }
+  #snd.off { color: var(--dim); }
+  #snd.off::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px));
+  }
+  #snd.off:hover::after {
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), #000 calc(50% - 1px), #000 calc(50% + 1px), transparent calc(50% + 1px));
+  }
+  .btn8 u { text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn8 u { text-decoration: underline; text-underline-offset: 2px; }
+  }
+  @media (max-width: 520px) {
+    #ctrl { gap: 6px; right: 10px; }
+    #ctrl .btn8 { font-size: 9px; padding: 4px 6px 4px calc(6px + .12em); letter-spacing: .12em; }
+  }
 </style>
 </head>
 <body>
@@ -167,14 +197,14 @@
     <p class="p">cat ~/contact</p>
     <p><a href="mailto:j@crda.dev" target="_blank" rel="noopener">j@crda.dev</a></p>
 
-    <button id="start" type="button">START</button>
+    <button id="start" class="btn8" type="button"><u>S</u>TART</button>
   </main>
 </section>
 
 <section id="game" aria-label="Galaga mini game">
   <div id="ctrl">
-    <button id="snd" type="button" aria-label="Toggle sound">♪</button>
-    <button id="back" type="button" aria-label="Back to top">↑</button>
+    <button id="snd" class="btn8" type="button" aria-label="Toggle sound" aria-pressed="true"><u>S</u>OUND</button>
+    <button id="back" class="btn8" type="button" aria-label="Exit game"><u>ESC</u>APE</button>
   </div>
   <canvas id="galaga"></canvas>
 </section>
@@ -184,8 +214,6 @@
   sky.innerHTML = Array.from({ length: 90 }, () =>
     `<span style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*2}s;animation-duration:${.6+Math.random()*1.4}s">${'.·*+˚'[Math.random()*5|0]}</span>`
   ).join('');
-
-  back.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   (() => {
     const cv = galaga, ctx = cv.getContext('2d');
@@ -399,13 +427,14 @@
     function stopBgm() {
       if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = 0; }
     }
-    snd.onclick = e => {
-      e.stopPropagation();
+    function toggleSound() {
       muted = !muted;
       snd.classList.toggle('off', muted);
+      snd.setAttribute('aria-pressed', String(!muted));
       if (muted) stopBgm();
       else { unlockAudio(); tone(880, 0.07, 'square', 0.18); startBgm(); }
-    };
+    }
+    snd.onclick = e => { e.stopPropagation(); toggleSound(); };
 
     let W = 0, H = 0, px = 3, active = false, raf = 0;
     let score = 0, hi = +(localStorage.getItem('crda_galaga_hi') || 0);
@@ -491,13 +520,13 @@
       swayT += dt;
       if (bannerT > 0) bannerT -= dt;
 
-      // Keyboard controls for desktop
+      // Keyboard controls for desktop (arrows)
       const spd = Math.min(340, Math.max(220, W * 0.6));
       if (!over) {
-        if (keys.ArrowLeft || keys.a || keys.A) ship.x -= spd * dt;
-        if (keys.ArrowRight || keys.d || keys.D) ship.x += spd * dt;
-        if (keys.ArrowUp || keys.w || keys.W) ship.y -= spd * dt;
-        if (keys.ArrowDown || keys.s || keys.S) ship.y += spd * dt;
+        if (keys.ArrowLeft) ship.x -= spd * dt;
+        if (keys.ArrowRight) ship.x += spd * dt;
+        if (keys.ArrowUp) ship.y -= spd * dt;
+        if (keys.ArrowDown) ship.y += spd * dt;
         ship.x = Math.max(18, Math.min(W - 18, ship.x));
         ship.y = Math.max(64, Math.min(H - 36, ship.y));
         if (ship.inv > 0) ship.inv -= dt;
@@ -646,21 +675,22 @@
       ctx.clearRect(0, 0, W, H);
 
       // Top Arcade HUD
-      const hudSize = Math.max(12, Math.min(15, W / 26));
+      const hudSize = Math.max(11, Math.min(15, W / 28));
+      const hiX = W < 520 ? W * 0.41 : W / 2;
       ctx.font = `bold ${hudSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       ctx.textBaseline = 'top';
 
       ctx.textAlign = 'left';
       ctx.fillStyle = PAL.R;
-      ctx.fillText('1UP', 16, 12);
+      ctx.fillText('1UP', 14, 12);
       ctx.fillStyle = PAL.W;
-      ctx.fillText(String(score).padStart(2, '0'), 16, 12 + hudSize + 2);
+      ctx.fillText(String(score).padStart(2, '0'), 14, 12 + hudSize + 2);
 
       ctx.textAlign = 'center';
       ctx.fillStyle = PAL.R;
-      ctx.fillText('HIGH SCORE', W / 2, 12);
+      ctx.fillText('HIGH SCORE', hiX, 12);
       ctx.fillStyle = PAL.W;
-      ctx.fillText(String(hi).padStart(2, '0'), W / 2, 12 + hudSize + 2);
+      ctx.fillText(String(hi).padStart(2, '0'), hiX, 12 + hudSize + 2);
 
       // Player missiles
       for (const b of bullets) {
@@ -758,8 +788,18 @@
     cv.addEventListener('pointercancel', endDrag);
 
     window.addEventListener('keydown', e => {
-      if (!active) return;
-      if (e.key === 'Escape') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!active) {
+        if (e.repeat) return;
+        const canCont = played && !over;
+        if ((!canCont && (e.key === 's' || e.key === 'S')) || (canCont && (e.key === 'c' || e.key === 'C'))) {
+          e.preventDefault();
+          enterGame();
+        }
+        return;
+      }
+      if (e.key === 'Escape') { exitGame(); return; }
+      if ((e.key === 's' || e.key === 'S') && !e.repeat) { toggleSound(); return; }
       unlockAudio();
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
       if (over && (e.key === ' ' || e.key === 'Enter')) { resetGame(); sfx.fanfare(); startBgm(); return; }
@@ -772,11 +812,16 @@
     resetGame();
     render();
 
-    start.onclick = () => {
-      const fresh = over || !heardIntro;
+    let played = false;
+    function enterGame() {
+      const fresh = over || !played;
       if (over) resetGame();
-      game.classList.add('on');
-      game.scrollIntoView({ behavior: 'smooth' });
+      played = true;
+      active = true;
+      document.body.classList.add('playing');
+      resize();
+      lastT = 0;
+      raf = requestAnimationFrame(loop);
       if (!muted) {
         const a = ensureAC();
         if (a) {
@@ -798,28 +843,16 @@
           else go();
         }
       }
-    };
-
-    // Run loop & reveal game only when scrolled into view; hide & silence on portfolio
-    let played = false;
-    new IntersectionObserver(([entry]) => {
-      active = entry.isIntersecting;
-      game.classList.toggle('on', active);
-      if (active) {
-        played = true;
-        resize();
-        lastT = 0;
-        if (!over && ac && ac.state === 'running') {
-          if (!heardIntro) { heardIntro = true; sfx.fanfare(); }
-          startBgm();
-        }
-        raf = requestAnimationFrame(loop);
-      } else {
-        cancelAnimationFrame(raf);
-        stopBgm();
-        start.textContent = played && !over ? 'CONTINUE' : 'START';
-      }
-    }, { threshold: 0.45 }).observe(game);
+    }
+    function exitGame() {
+      active = false;
+      cancelAnimationFrame(raf);
+      stopBgm();
+      document.body.classList.remove('playing');
+      start.innerHTML = played && !over ? '<u>C</u>ONTINUE' : '<u>S</u>TART';
+    }
+    start.onclick = enterGame;
+    back.onclick = e => { e.stopPropagation(); exitGame(); };
   })();
 </script>
 </body>
