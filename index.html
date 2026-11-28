@@ -40,7 +40,7 @@
   body.playing #home { transform: translateY(-100%); pointer-events: none; }
   a { color: inherit; text-underline-offset: 3px; }
   a:hover { background: CanvasText; color: Canvas; text-decoration: none; }
-  h1 { font-size: inherit; font-weight: bold; letter-spacing: .06em; margin: 0 0 1.8ch; }
+  h1 { display: inline-block; font-size: inherit; font-weight: bold; letter-spacing: .06em; margin: 0 0 1.8ch; cursor: default; }
   .dim { color: var(--dim); }
   #sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; color: var(--dim); }
   #sky span { position: absolute; will-change: opacity; animation: twinkle 1s steps(1) infinite; }
@@ -215,6 +215,31 @@
 </section>
 
 <script>
+  // devtools console easter egg
+  console.log(
+    '%c ┌─┐┬─┐┌┬┐   /\\\n │  ├┬┘ ││  /  \\\n └─┘┴└──┴┘ /____\\\n\n%c what are you looking for?',
+    'color:#fff;font:12px/1.2 monospace',
+    'color:#8a8a8a;font:12px monospace'
+  );
+
+  // micro glitch/decode on crd△
+  (() => {
+    const el = document.querySelector('#home h1'), word = 'crd△', glyphs = '#/\\*+·△01';
+    let tid = 0;
+    const decode = () => {
+      clearInterval(tid);
+      let step = 0;
+      tid = setInterval(() => {
+        el.textContent = [...word].map((ch, i) =>
+          i < step - 1 ? ch : glyphs[Math.random() * glyphs.length | 0]
+        ).join('');
+        if (++step > word.length + 1) { clearInterval(tid); el.textContent = word; }
+      }, 32);
+    };
+    el.addEventListener('pointerenter', decode);
+    el.addEventListener('click', decode);
+  })();
+
   // staggered fade-in-up entrance on first screen (t3.gg style)
   document.querySelectorAll('#home h1, #home main > p, #home li, #start').forEach((el, i) => {
     el.style.setProperty('--d', `${i * 0.035}s`);
