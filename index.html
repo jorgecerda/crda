@@ -121,6 +121,22 @@
     transition: transform .5s cubic-bezier(.22, 1, .36, 1), visibility 0s;
   }
   #galaga { display: block; width: 100%; height: 100%; cursor: none; }
+  #msg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -20%);
+    width: min(360px, calc(100% - 48px));
+    text-align: center;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  #msg.on { opacity: 1; }
+  #msg .st { color: #2f80ff; font-weight: bold; margin-bottom: 8px; }
+  #msg .sub { color: #fff; font-size: clamp(11px, 3vw, 13.5px); line-height: 1.4; }
+  #msg.on a { pointer-events: auto; cursor: pointer; }
   #ctrl {
     position: absolute;
     top: max(12px, env(safe-area-inset-top));
@@ -214,6 +230,7 @@
     <button id="snd" class="btn8" type="button" aria-label="Toggle sound" aria-pressed="true"><u>S</u>OUND</button>
     <button id="back" class="btn8" type="button" aria-label="Exit game"><u>ESC</u>APE</button>
   </div>
+  <div id="msg" aria-live="polite"><div class="st"></div><div class="sub"></div></div>
   <canvas id="galaga"></canvas>
 </section>
 
@@ -475,9 +492,23 @@
     }
     snd.onclick = e => { e.stopPropagation(); toggleSound(); };
 
+    const LINES = [
+      '15 years in digital. started with ux and the web.',
+      'moved into product — turning noise into things teams ship.',
+      'ended up in data and ai. most of it built with music on.',
+      'you made it this far. say hi — <a href="mailto:j@crda.dev">j@crda.dev</a>',
+      'wait. why are you still here?',
+      'there is no secret ending. i promise.',
+      'seriously, you should be working.',
+      'ok, respect. you beat my record.',
+      'the bugs are starting to take this personally.',
+      'i literally ran out of lines. keep going.'
+    ];
+
+    const msgEl = msg, msgSt = msg.querySelector('.st'), msgSub = msg.querySelector('.sub');
     let W = 0, H = 0, px = 3, active = false, raf = 0;
     let score = 0, hi = +(localStorage.getItem('crda_galaga_hi') || 0);
-    let stage = 1, lives = 3, over = false, banner = '', bannerT = 0;
+    let stage = 1, lives = 3, over = false, bannerSub = '', bannerT = 0;
     let ship = { x: 0, y: 0, inv: 0 };
     let bullets = [], eBullets = [], enemies = [], sparks = [];
     let fireCd = 0, diveCd = 1.4, swayT = 0, lastT = 0;
@@ -526,9 +557,12 @@
           });
         }
       });
-      banner = `STAGE ${stage}`;
-      bannerT = 1.6;
-      diveCd = Math.max(0.6, 1.5 - stage * 0.1);
+      bannerSub = LINES[stage - 1] || '';
+      bannerT = bannerSub ? (stage === 4 ? 4.4 : 3.4) : 1.6;
+      diveCd = bannerSub ? bannerT : Math.max(0.6, 1.5 - stage * 0.1);
+      msgSt.textContent = `STAGE ${stage}`;
+      msgSub.innerHTML = bannerSub;
+      msgEl.classList.add('on');
     }
 
     function resetGame() {
@@ -557,7 +591,10 @@
 
     function update(dt) {
       swayT += dt;
-      if (bannerT > 0) bannerT -= dt;
+      if (bannerT > 0) {
+        bannerT -= dt;
+        if (bannerT <= 0) msgEl.classList.remove('on');
+      }
 
       // Keyboard controls for desktop (arrows)
       const spd = Math.min(340, Math.max(220, W * 0.6));
@@ -570,12 +607,14 @@
         ship.y = Math.max(64, Math.min(H - 36, ship.y));
         if (ship.inv > 0) ship.inv -= dt;
 
-        // Auto-fire
-        fireCd -= dt;
-        if (fireCd <= 0) {
-          bullets.push({ x: ship.x, y: ship.y - 6 * px });
-          sfx.shoot();
-          fireCd = 0.21;
+        // Auto-fire (held while stage story text is on screen)
+        if (!bannerSub || bannerT <= 0) {
+          fireCd -= dt;
+          if (fireCd <= 0) {
+            bullets.push({ x: ship.x, y: ship.y - 6 * px });
+            sfx.shoot();
+            fireCd = 0.21;
+          }
         }
       }
 
@@ -774,13 +813,10 @@
         drawSpr(SPR.flag, W - 18 - i * (mini * 7), H - 18, mini);
       }
 
-      // Stage banner or Game Over
+      // Game Over
       ctx.textAlign = 'center';
-      if (bannerT > 0 && !over) {
-        ctx.fillStyle = PAL.B;
-        ctx.fillText(banner, W / 2, H * 0.52);
-      }
       if (over) {
+        msgEl.classList.remove('on');
         ctx.fillStyle = PAL.R;
         ctx.fillText('GAME OVER', W / 2, H * 0.46);
         ctx.fillStyle = PAL.W;
