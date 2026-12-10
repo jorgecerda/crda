@@ -361,7 +361,7 @@
     }
 
     // Web Audio 8-bit Galaga synth (Safari + Chrome safe, audible on phone & laptop speakers)
-    let ac = null, master = null, muted = false, bgmTimer = 0, bgmStep = 0, heardIntro = false;
+    let ac = null, master = null, muted = false, heardIntro = false;
     function ensureAC() {
       if (ac) return ac;
       const C = window.AudioContext || window.webkitAudioContext;
@@ -390,9 +390,6 @@
         if (active && !over && !heardIntro) {
           heardIntro = true;
           sfx.fanfare();
-          startBgm();
-        } else if (active && !over) {
-          startBgm();
         }
       };
       if (a.state !== 'running') a.resume().then(startNow).catch(() => {});
@@ -470,25 +467,11 @@
         );
       }
     };
-    // Audible 8-bit arcade bassline + pulse loop while playing
-    const BGM = [220, 0, 220, 261.6, 293.7, 0, 261.6, 196, 220, 0, 329.6, 293.7, 261.6, 0, 196, 0];
-    function startBgm() {
-      if (bgmTimer || muted || !active || over) return;
-      bgmTimer = setInterval(() => {
-        if (!active || over || muted) return;
-        const f = BGM[bgmStep++ % BGM.length];
-        if (f) tone(f, 0.12, 'square', 0.085);
-      }, 185);
-    }
-    function stopBgm() {
-      if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = 0; }
-    }
     function toggleSound() {
       muted = !muted;
       snd.classList.toggle('off', muted);
       snd.setAttribute('aria-pressed', String(!muted));
-      if (muted) stopBgm();
-      else { unlockAudio(); tone(880, 0.07, 'square', 0.18); startBgm(); }
+      if (!muted) { unlockAudio(); tone(880, 0.07, 'square', 0.18); }
     }
     snd.onclick = e => { e.stopPropagation(); toggleSound(); };
 
@@ -742,7 +725,6 @@
       lives--;
       if (lives <= 0) {
         over = true;
-        stopBgm();
         sfx.over();
       } else {
         ship.inv = 2;
@@ -837,7 +819,7 @@
     let dragId = null, lastX = 0, lastY = 0;
     cv.addEventListener('pointerdown', e => {
       unlockAudio();
-      if (over) { resetGame(); sfx.fanfare(); startBgm(); return; }
+      if (over) { resetGame(); sfx.fanfare(); return; }
       if (e.pointerType === 'mouse') return;
       dragId = e.pointerId;
       lastX = e.clientX;
@@ -877,7 +859,7 @@
       if ((e.key === 's' || e.key === 'S') && !e.repeat) { toggleSound(); return; }
       unlockAudio();
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-      if (over && (e.key === ' ' || e.key === 'Enter')) { resetGame(); sfx.fanfare(); startBgm(); return; }
+      if (over && (e.key === ' ' || e.key === 'Enter')) { resetGame(); sfx.fanfare(); return; }
       keys[e.key] = true;
     });
     window.addEventListener('keyup', e => { keys[e.key] = false; });
@@ -909,9 +891,6 @@
             if (fresh) {
               heardIntro = true;
               sfx.fanfare();
-              setTimeout(() => { if (active && !over) startBgm(); }, 650);
-            } else {
-              startBgm();
             }
           };
           if (a.state !== 'running') a.resume().then(go).catch(() => {});
@@ -922,7 +901,6 @@
     function exitGame() {
       active = false;
       cancelAnimationFrame(raf);
-      stopBgm();
       document.body.classList.remove('playing');
       start.innerHTML = played && !over ? '<u>C</u>ONTINUE' : '<u>S</u>TART';
     }
