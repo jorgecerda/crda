@@ -139,7 +139,8 @@
   }
   #msg.on { opacity: 1; }
   #msg .st { color: #2f80ff; font-weight: bold; margin-bottom: 8px; }
-  #msg .sub { color: #fff; font-size: clamp(11px, 3vw, 13.5px); line-height: 1.4; }
+  #msg .sub { color: #fff; font-size: clamp(11px, 3vw, 13.5px); line-height: 1.45; letter-spacing: .04em; }
+  #msg.on.has-link { pointer-events: auto; cursor: default; }
   #msg.on a { pointer-events: auto; cursor: pointer; }
   #ctrl {
     position: absolute;
@@ -203,10 +204,10 @@
 
     <p class="p">ls ~/projects</p>
     <ul>
-      <li><a href="https://ddw.crda.dev" target="_blank" rel="noopener">duckduckwork</a></li>
-      <li><a href="https://tt.crda.dev" target="_blank" rel="noopener">tinytools</a></li>
-      <li><a href="https://lf.crda.dev" target="_blank" rel="noopener">letterfy</a></li>
-      <li><a href="https://tp.crda.dev" target="_blank" rel="noopener">tinyparty</a></li>
+      <li><a href="https://ddw.crda.dev" target="_blank" rel="noopener">duckduckwork</a> <span class="dim">- ai job search</span></li>
+      <li><a href="https://tt.crda.dev" target="_blank" rel="noopener">tinytools</a> <span class="dim">- just tools</span></li>
+      <li><a href="https://lf.crda.dev" target="_blank" rel="noopener">letterfy</a> <span class="dim">- letterboxd + spotify</span></li>
+      <li><a href="https://tp.crda.dev" target="_blank" rel="noopener">tinyparty</a> <span class="dim">- a party on your mac</span></li>
     </ul>
 
     <p class="p">ls ~/work</p>
@@ -348,7 +349,9 @@
       ]
     };
 
-    function drawSpr(art, cx, cy, px) {
+    const EYES = { boss: [3, 4, 6], butterfly: [1, 4, 6], bee: [2, 4, 6] };
+
+    function drawSpr(art, cx, cy, px, eyeCol, eyeRow, eyeC1, eyeC2) {
       const h = art.length, w = art[0].length;
       const x0 = Math.round(cx - (w * px) / 2);
       const y0 = Math.round(cy - (h * px) / 2);
@@ -360,6 +363,12 @@
             ctx.fillStyle = PAL[ch];
             ctx.fillRect(x0 + c * px, y0 + r * px, px, px);
           }
+        }
+      }
+      if (eyeCol) {
+        ctx.fillStyle = eyeCol;
+        for (const c of [eyeC1, eyeC2]) {
+          ctx.fillRect(x0 + c * px, y0 + eyeRow * px, px, px);
         }
       }
     }
@@ -480,22 +489,24 @@
     snd.onclick = e => { e.stopPropagation(); toggleSound(); };
 
     const LINES = [
-      '15 years in digital. started with ux and the web.',
-      'moved into product — turning noise into things teams ship.',
-      'ended up in data and ai. most of it built with music on.',
-      'you made it this far. say hi — <a href="mailto:j@crda.dev">j@crda.dev</a>',
-      'wait. why are you still here?',
-      'there is no secret ending. i promise.',
-      'seriously, you should be working.',
-      'ok, respect. you beat my record.',
-      'the bugs are starting to take this personally.',
-      'i literally ran out of lines. keep going.'
+      { t: '15 YEARS IN DIGITAL. STARTED WITH UX AND THE WEB.' },
+      { t: 'MOVED INTO PRODUCT. TURNING NOISE INTO THINGS TEAMS SHIP.' },
+      { t: 'ENDED UP IN DATA AND AI. MOST OF IT BUILT WITH MUSIC ON.' },
+      { t: 'YOU MADE IT THIS FAR. SAY HI AT ', link: 'J@CRDA.DEV', href: 'mailto:j@crda.dev' },
+      { t: 'WAIT. WHY ARE YOU STILL HERE?' },
+      { t: 'THERE IS NO SECRET ENDING. I PROMISE.' },
+      { t: 'SERIOUSLY, YOU SHOULD BE WORKING.' },
+      { t: 'OK, RESPECT. YOU BEAT MY RECORD.' },
+      { t: 'THE BUGS ARE STARTING TO TAKE THIS PERSONALLY.' },
+      { t: 'I LITERALLY RAN OUT OF LINES. KEEP GOING.' }
     ];
 
     const msgEl = msg, msgSt = msg.querySelector('.st'), msgSub = msg.querySelector('.sub');
-    let W = 0, H = 0, px = 3, active = false, raf = 0;
+    let W = 0, H = 0, px = 3, active = false, raf = 0, hoverMsg = false;
     let score = 0, hi = +(localStorage.getItem('crda_galaga_hi') || 0);
-    let stage = 1, lives = 3, over = false, bannerSub = '', bannerT = 0;
+    let stage = 1, lives = 3, over = false, bannerEntry = null, bannerT = 0, typeT = 0, typedN = -1, madT = 0, madDone = false;
+    msgEl.addEventListener('pointerenter', () => { if (msgEl.classList.contains('has-link')) hoverMsg = true; });
+    msgEl.addEventListener('pointerleave', () => { hoverMsg = false; });
     let ship = { x: 0, y: 0, inv: 0 };
     let bullets = [], eBullets = [], enemies = [], sparks = [];
     let fireCd = 0, diveCd = 1.4, swayT = 0, lastT = 0;
@@ -542,16 +553,24 @@
           });
         }
       });
-      bannerSub = LINES[stage - 1] || '';
-      bannerT = bannerSub ? (stage === 4 ? 4.4 : 3.4) : 1.6;
-      diveCd = bannerSub ? bannerT : Math.max(0.6, 1.5 - stage * 0.1);
+      bannerEntry = LINES[stage - 1] || null;
+      const totalChars = bannerEntry ? bannerEntry.t.length + (bannerEntry.link ? bannerEntry.link.length : 0) : 0;
+      const readTime = stage === 4 ? 4.4 : 3.4;
+      bannerT = bannerEntry ? totalChars * 0.032 + readTime : 1.6;
+      typeT = 0;
+      typedN = -1;
+      madT = 0;
+      madDone = false;
+      hoverMsg = false;
+      diveCd = bannerEntry ? bannerT + (stage === 9 ? 1.05 : 0) : Math.max(0.6, 1.5 - stage * 0.1);
       msgSt.textContent = `STAGE ${stage}`;
-      msgSub.innerHTML = bannerSub;
+      msgSub.textContent = '';
+      msgEl.classList.toggle('has-link', !!(bannerEntry && bannerEntry.link));
       msgEl.classList.add('on');
     }
 
     function resetGame() {
-      score = 0; stage = 1; lives = 3; over = false;
+      score = 0; stage = Math.max(1, Math.floor(Number(new URLSearchParams(location.search).get('stage')) || 1)); lives = 3; over = false;
       bullets = []; eBullets = []; sparks = [];
       ship = { x: W / 2, y: H - Math.max(68, H * 0.11), inv: 1.5 };
       fireCd = 0.25;
@@ -577,9 +596,32 @@
     function update(dt) {
       swayT += dt;
       if (bannerT > 0) {
+        if (bannerEntry) {
+          typeT += dt;
+          const total = bannerEntry.t.length + (bannerEntry.link ? bannerEntry.link.length : 0);
+          const n = Math.min(total, Math.floor(typeT / 0.032));
+          if (n !== typedN) {
+            typedN = n;
+            const pre = bannerEntry.t.slice(0, n);
+            if (bannerEntry.link && n > bannerEntry.t.length) {
+              const lnk = bannerEntry.link.slice(0, n - bannerEntry.t.length);
+              msgSub.innerHTML = `${pre}<a href="${bannerEntry.href}">${lnk}</a>`;
+            } else {
+              msgSub.textContent = pre;
+            }
+          }
+        }
         bannerT -= dt;
-        if (bannerT <= 0) msgEl.classList.remove('on');
+        if (bannerT <= 0) {
+          msgEl.classList.remove('on', 'has-link');
+          hoverMsg = false;
+          if (stage === 9 && !madDone) {
+            madDone = true;
+            madT = 1.0;
+          }
+        }
       }
+      if (madT > 0) madT -= dt;
 
       // Keyboard controls for desktop (arrows)
       const spd = Math.min(340, Math.max(220, W * 0.6));
@@ -592,8 +634,8 @@
         ship.y = Math.max(64, Math.min(H - 36, ship.y));
         if (ship.inv > 0) ship.inv -= dt;
 
-        // Auto-fire (held while stage story text is on screen)
-        if (!bannerSub || bannerT <= 0) {
+        // Auto-fire (held while stage story text or Stage 9 eye-flash beat is active)
+        if ((!bannerEntry || bannerT <= 0) && madT <= 0) {
           fireCd -= dt;
           if (fireCd <= 0) {
             bullets.push({ x: ship.x, y: ship.y - 6 * px });
@@ -770,14 +812,16 @@
         ctx.fillRect(Math.round(b.x - px * 0.8), Math.round(b.y + px * 0.5), px * 1.6, px * 1.5);
       }
 
-      // Enemies
+      // Enemies (with rapid mad-eye flash on Stage 9 when text finishes typing)
+      const eyeCol = madT > 0 ? (((madT * 12) | 0) % 2 ? '#ff0000' : '#ffffff') : null;
       for (const e of enemies) {
         const art = e.type === 'boss' ? (e.hp > 1 ? SPR.boss1 : SPR.boss2) : SPR[e.type];
-        drawSpr(art, e.x, e.y, px);
+        const eye = EYES[e.type];
+        drawSpr(art, e.x, e.y, px, eyeCol, eye[0], eye[1], eye[2]);
       }
 
-      // Player ship
-      if (!over && (ship.inv <= 0 || ((ship.inv * 12) | 0) % 2 === 0)) {
+      // Player ship (hidden while hovering the Stage 4 email message)
+      if (!over && !hoverMsg && (ship.inv <= 0 || ((ship.inv * 12) | 0) % 2 === 0)) {
         drawSpr(SPR.ship, ship.x, ship.y, px);
       }
 
