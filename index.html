@@ -62,11 +62,12 @@
     li { padding-top: .2em; padding-bottom: .2em; }
     a { display: inline-block; padding: 1px 0; }
   }
+  #home h1, #home main > p, #home li, #start { opacity: 0; transform: translateY(8px); }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .in { animation: fadeUp .42s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) both; }
+  #home .in { animation: fadeUp .42s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) both; }
   @keyframes pulse8 { 50% { opacity: .68; } }
   .btn8 {
     position: relative;
@@ -104,6 +105,8 @@
     translate: -50% 0;
     margin: 0;
     padding: 7px 18px 7px calc(18px + .2em);
+  }
+  #start.in {
     animation: fadeUp .42s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) both, pulse8 1.2s steps(1) 1.55s infinite;
   }
 
@@ -190,6 +193,7 @@
     #ctrl .btn8 { font-size: 9px; padding: 4px 6px 4px calc(6px + .12em); letter-spacing: .12em; }
   }
 </style>
+<noscript><style>#home h1, #home main > p, #home li, #start { opacity: 1; transform: none; }</style></noscript>
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -265,11 +269,13 @@
     el.addEventListener('click', decode);
   })();
 
-  // staggered fade-in-up entrance on first screen (t3.gg style, 0.5s initial delay)
-  document.querySelectorAll('#home h1, #home main > p, #home li, #start').forEach((el, i) => {
-    el.style.setProperty('--d', `${0.5 + i * 0.035}s`);
-    el.classList.add('in');
-  });
+  // staggered fade-in-up entrance after first paint so cold loads never skip/flash
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('#home h1, #home main > p, #home li, #start').forEach((el, i) => {
+      el.style.setProperty('--d', `${0.5 + i * 0.035}s`);
+      el.classList.add('in');
+    });
+  }));
 
   // ascii stars: random positions, random blink offsets
   sky.innerHTML = Array.from({ length: 90 }, () =>
