@@ -446,6 +446,7 @@
       src.start();
     }
     const sfx = {
+      type() { tone(620 + (Math.random() * 60 | 0), 0.022, 'square', 0.055); },
       shoot() { tone(1240, 0.075, 'square', 0.14, 280); },
       bossHit() { tone(880, 0.06, 'square', 0.22, 1320); tone(1320, 0.08, 'square', 0.18, 990, 0.05); },
       boom(big) {
@@ -495,7 +496,7 @@
     snd.onclick = e => { e.stopPropagation(); toggleSound(); };
 
     const LINES = [
-      { t: '15 YEARS IN DIGITAL. STARTED WITH UX AND THE WEB.' },
+      { t: '15+ YEARS IN TECH. STARTED WITH UX AND THE WEB.' },
       { t: 'MOVED INTO PRODUCT. TURNING NOISE INTO THINGS TEAMS SHIP.' },
       { t: 'ENDED UP IN DATA AND AI. MOST OF IT BUILT WITH MUSIC ON.' },
       { t: 'YOU MADE IT THIS FAR. SAY HI AT ', link: 'J@CRDA.DEV', href: 'mailto:j@crda.dev' },
@@ -562,7 +563,7 @@
       bannerEntry = LINES[stage - 1] || null;
       const totalChars = bannerEntry ? bannerEntry.t.length + (bannerEntry.link ? bannerEntry.link.length : 0) : 0;
       const readTime = stage === 4 ? 4.4 : 3.4;
-      bannerT = bannerEntry ? totalChars * 0.032 + readTime : 1.6;
+      bannerT = bannerEntry ? 0.8 + totalChars * 0.032 + readTime : 1.6;
       typeT = 0;
       typedN = -1;
       madT = 0;
@@ -604,16 +605,20 @@
       if (bannerT > 0) {
         if (bannerEntry) {
           typeT += dt;
-          const total = bannerEntry.t.length + (bannerEntry.link ? bannerEntry.link.length : 0);
-          const n = Math.min(total, Math.floor(typeT / 0.032));
-          if (n !== typedN) {
-            typedN = n;
-            const pre = bannerEntry.t.slice(0, n);
-            if (bannerEntry.link && n > bannerEntry.t.length) {
-              const lnk = bannerEntry.link.slice(0, n - bannerEntry.t.length);
-              msgSub.innerHTML = `${pre}<a href="${bannerEntry.href}">${lnk}</a>`;
-            } else {
-              msgSub.textContent = pre;
+          if (typeT >= 0.8) {
+            const total = bannerEntry.t.length + (bannerEntry.link ? bannerEntry.link.length : 0);
+            const n = Math.min(total, Math.floor((typeT - 0.8) / 0.032));
+            if (n !== typedN) {
+              const full = bannerEntry.t + (bannerEntry.link || '');
+              if (n > typedN && n > 0 && full[n - 1] !== ' ') sfx.type();
+              typedN = n;
+              const pre = bannerEntry.t.slice(0, n);
+              if (bannerEntry.link && n > bannerEntry.t.length) {
+                const lnk = bannerEntry.link.slice(0, n - bannerEntry.t.length);
+                msgSub.innerHTML = `${pre}<a href="${bannerEntry.href}">${lnk}</a>`;
+              } else {
+                msgSub.textContent = pre;
+              }
             }
           }
         }
